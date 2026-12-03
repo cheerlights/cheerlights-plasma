@@ -85,6 +85,9 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         wizard.say("\nStopped.")
         return 130
+    except EOFError:
+        wizard.say("\nStopped: the setup needs answers typed in a terminal.")
+        return 1
     except (wizard.Stop, BoardError, FirmwareError) as e:
         wizard.console.print(f"[bold red]Stopped:[/] {e}")
         return 1

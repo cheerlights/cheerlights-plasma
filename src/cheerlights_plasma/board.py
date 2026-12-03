@@ -133,9 +133,11 @@ class Board:
         )
 
     def close(self) -> None:
+        """Hand the board back: leave the raw REPL and soft-reset, so main.py (the lights) runs again."""
         if self.t:
             with contextlib.suppress(Exception):
                 self.t.exit_raw_repl()
+                self.t.serial.write(b"\x04")
             self.t.close()
             self.t = None
 
