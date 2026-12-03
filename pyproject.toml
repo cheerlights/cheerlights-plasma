@@ -1,6 +1,6 @@
 [project]
 name = "cheerlights-plasma"
-version = "0.1.0"
+version = "0.1.1"
 description = "CheerLights for the Pimoroni Plasma Stick 2040 W (Raspberry Pi Pico W) and Plasma 2350 W: guided terminal setup and a MicroPython program with effects for NeoPixel (WS2812) LED string lights"
 readme = "README.md"
 license = "MIT"
