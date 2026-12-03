@@ -57,6 +57,14 @@ def current_color() -> str:
         return DEFAULT_COLOR
 
 
+def shown(path: Path) -> str:
+    """A path for the screen, with the home folder as ~."""
+    try:
+        return str(Path("~") / path.resolve().relative_to(Path.home().resolve()))
+    except ValueError:
+        return str(path)
+
+
 def swatch(hex_text: str) -> str:
     return f"[on {hex_text}]    [/] {hex_text}"
 
@@ -481,7 +489,8 @@ def setup(port: str | None) -> None:
                 with Board(port) as b:
                     folder = backup(b)
                 if folder:
-                    say(f"Backed up the board's files to [bold]{folder}[/] (this can include an old Wi-Fi password).")
+                    say(f"Backed up the board's files to [bold]{shown(folder)}[/].")
+                    say("The backup can include an old Wi-Fi password.")
             port = update_firmware(port, build, release)
             with Board(port) as b:
                 info = b.info()
@@ -618,7 +627,7 @@ def flash_command(port: str | None, force: bool) -> None:
         with Board(port) as b:
             folder = backup(b)
         if folder:
-            say(f"Backed up the board's files to [bold]{folder}[/].")
+            say(f"Backed up the board's files to [bold]{shown(folder)}[/].")
     update_firmware(port, build, release)
 
 
@@ -627,7 +636,9 @@ def backup_command(port: str | None, folder: str | None) -> None:
     with Board(port) as b:
         where = backup(b, Path(folder) if folder else None)
     say(
-        f"Backed up to [bold]{where}[/] (secrets.py holds your Wi-Fi password)." if where else "The board has no files."
+        f"Backed up to [bold]{shown(where)}[/] (secrets.py holds your Wi-Fi password)."
+        if where
+        else "The board has no files."
     )
 
 
