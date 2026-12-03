@@ -23,7 +23,7 @@ Plug the board into your computer and run:
 uvx cheerlights-plasma
 ```
 
-<img src="https://raw.githubusercontent.com/cheerlights/cheerlights-plasma/main/docs/images/setup.png" width="720" alt="The setup in a terminal: step 1 finds a Plasma Stick 2040 W on COM11 with MicroPython 1.27.0, step 2 finds its firmware up to date with Pimoroni's v1.1.0, and step 3 reports the CheerLights program installed and up to date">
+<img src="https://raw.githubusercontent.com/cheerlights/cheerlights-plasma/main/docs/images/setup.png" width="720" alt="The setup in a terminal: step 1 finds a Plasma Stick 2040 W on COM11 with older firmware and no CheerLights program, step 2 backs up the board and updates it to Pimoroni's firmware v1.1.0, and step 3 installs the CheerLights program">
 
 The setup takes you through six steps:
 
