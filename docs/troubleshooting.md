@@ -25,12 +25,12 @@ Run the command in PowerShell, Windows Terminal, or the VS Code terminal instead
 
 ## The lights pulse dim red
 
-The board cannot join Wi-Fi, or has no Wi-Fi settings.
+The board has no Wi-Fi settings, or has not been able to join Wi-Fi for a minute.
 `cheerlights-plasma logs` says which; `cheerlights-plasma wifi` fixes either.
 
 ## One dim white light sweeps back and forth
 
-The board is on Wi-Fi and waiting for its first color.
+The board is joining Wi-Fi or waiting for its first color.
 It usually takes a few seconds; if it keeps going, `cheerlights-plasma logs` shows whether ThingSpeak and MQTT can be reached.
 
 ## The colors are wrong

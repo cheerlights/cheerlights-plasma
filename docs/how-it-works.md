@@ -17,7 +17,8 @@ It reads without blocking, so the animation keeps running while it waits for a m
 
 The board joins the network in `secrets.py` and turns Wi-Fi power saving off, which keeps the MQTT connection steadier.
 The Wi-Fi chip can report a failure, even a wrong password, for a moment while it is still joining, so a failure only counts once it has lasted 5 seconds.
-After a real failure the program tries again after 5 seconds, doubling the wait up to 2 minutes, and shows a slow dim red pulse until it connects.
+After a failure the program tries again after 1 second, doubling the wait up to 2 minutes.
+The first try after power-up can fail and the next one work, so the lights keep looking for the color at first, and show a slow dim red pulse only once joining has failed for a minute.
 The setup tool tests a new password from the board before saving it, with the same 5-second rule.
 
 ## Drawing the lights

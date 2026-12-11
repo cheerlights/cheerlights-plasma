@@ -18,6 +18,7 @@ THINGSPEAK = "http://api.thingspeak.com/channels/1417"
 POLL_SECONDS = 60  # ThingSpeak check while MQTT is down
 PING_SECONDS = 30  # we ping the broker this often...
 SILENT_SECONDS = 75  # ...and call the connection dead after this long with nothing back
+NO_WIFI_MS = 60000  # how long joining has to keep failing before the grid says so
 BAD_FOR_MS = 5000  # how long a Wi-Fi failure has to last before it counts
 
 WIFI_REASONS = {
@@ -183,18 +184,25 @@ class Feed:
     # --- the loop that keeps it all going
 
     async def run(self):
-        wifi_wait = 5
+        wifi_wait = 1
+        failing_since = None
         mqtt_fails = 0
         last_poll = None
         while True:
             if not self.wlan.isconnected():
+                began = time.ticks_ms()
                 if not await self.join_wifi():
-                    self.state = "no-wifi"
+                    # The first try after power-up can fail and the next one work, so it stays quiet at first.
+                    if failing_since is None:
+                        failing_since = began
+                    if time.ticks_diff(time.ticks_ms(), failing_since) >= NO_WIFI_MS:
+                        self.state = "no-wifi"
                     log("trying Wi-Fi again in", wifi_wait, "seconds")
                     await asyncio.sleep(wifi_wait)
                     wifi_wait = min(wifi_wait * 2, 120)
                     continue
-                wifi_wait = 5
+                wifi_wait = 1
+            failing_since = None
             self.state = "online"
             if not self.history:
                 self.load_history()
