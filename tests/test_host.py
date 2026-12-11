@@ -153,3 +153,101 @@ def test_program_files_are_all_there():
     files = board.program_files()
     assert set(files) == set(board.PROGRAM_FILES)
     assert all(files.values())
+
+
+# --- what the terminal shows
+
+
+@pytest.mark.parametrize(
+    "rssi, word",
+    [
+        (-40, "strong"),
+        (-60, "strong"),
+        (-61, "good"),
+        (-70, "good"),
+        (-71, "fair"),
+        (-80, "fair"),
+        (-81, "weak"),
+        (-100, "weak"),
+    ],
+)
+def test_signal_word(rssi, word):
+    assert wizard.signal_word(rssi) == f"{word} signal"
+
+
+def test_host_text_is_ascii():
+    # Consolas, Lucida Console and Courier New, the Windows console fonts, lack many symbols
+    # (the block-element signal bars showed as boxes), so the computer side prints plain ASCII.
+    from pathlib import Path
+
+    import cheerlights_plasma
+
+    package = Path(cheerlights_plasma.__file__).parent
+    for path in package.glob("*.py"):
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            assert line.isascii(), f"{path.name}:{n} has a character the Windows console fonts may not have"
+
+
+class _Stdin:
+    def __init__(self, tty):
+        self.tty = tty
+
+    def isatty(self):
+        return self.tty
+
+
+@pytest.mark.parametrize(
+    "platform, tty, hides",
+    [("win32", True, True), ("win32", False, False), ("linux", False, True), ("darwin", True, True)],
+)
+def test_can_hide_typing(monkeypatch, platform, tty, hides):
+    # Git Bash's own window gives Python a pipe, not a console; getpass then waits forever on Windows.
+    monkeypatch.setattr(wizard.sys, "platform", platform)
+    monkeypatch.setattr(wizard.sys, "stdin", _Stdin(tty))
+    assert wizard.can_hide_typing() is hides
+    if not hides:
+        with pytest.raises(wizard.Stop, match="cannot hide a password"):
+            wizard.check_hidden_typing()
+
+
+# --- the wifi command
+
+
+def test_watch_reports_a_lost_port(monkeypatch):
+    def broken(*args, **kwargs):
+        raise board.serial.SerialException("Cannot configure port, something went wrong.")
+
+    monkeypatch.setattr(board.serial, "Serial", broken)
+    with pytest.raises(board.BoardError, match="lost the board on COM13.*plug it back in"):
+        board.watch("COM13", 1, lambda line: False, restart=True)
+
+
+@pytest.mark.parametrize("has_program", [True, False])
+def test_wifi_watches_only_our_program(monkeypatch, has_program):
+    class FakeBoard:
+        def __init__(self, port):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            pass
+
+        def info(self):
+            files = list(board.PROGRAM_FILES) if has_program else ["main.py"]
+            return board.Info(None, "Pico W", "1.19.1", None, False, True, files)
+
+    watched = []
+    monkeypatch.setattr(wizard, "Board", FakeBoard)
+    monkeypatch.setattr(wizard, "setup_wifi", lambda b, ask_keep: None)
+    monkeypatch.setattr(wizard, "run_and_watch", lambda port, seconds: watched.append(port))
+    wizard.wifi("COM13")
+    assert watched == (["COM13"] if has_program else [])
+
+
+def test_spinner_is_ascii():
+    from rich.spinner import SPINNERS
+
+    assert "".join(SPINNERS[wizard.SPINNER]["frames"]).isascii()
+    assert wizard.working("Testing...").renderable.name == wizard.SPINNER

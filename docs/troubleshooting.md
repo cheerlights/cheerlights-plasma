@@ -18,6 +18,11 @@
 - Run `cheerlights-plasma wifi` to try again.
   The password is hidden as you type.
 
+## The setup says the terminal cannot hide a password
+
+On Windows, Git Bash's own window cannot hide what you type.
+Run the command in PowerShell, Windows Terminal, or the VS Code terminal instead.
+
 ## The lights pulse dim red
 
 The board cannot join Wi-Fi, or has no Wi-Fi settings.

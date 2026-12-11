@@ -6,6 +6,7 @@ import ast
 import contextlib
 import getpass
 import json
+import sys
 import time
 import urllib.request
 from datetime import datetime
@@ -26,6 +27,7 @@ console = Console(highlight=False)
 APP = "cheerlights-plasma"
 COLOR_NAMES = {"r": "red", "g": "green", "b": "blue"}
 DEFAULT_COLOR = "#800080"
+SPINNER = "line"  # - \ | /
 
 
 class Stop(Exception):
@@ -37,6 +39,11 @@ class Stop(Exception):
 
 def say(text: str = "") -> None:
     console.print(text)
+
+
+def working(text: str):
+    """A spinner beside text while a step runs; rich's default spinner is missing from Consolas."""
+    return console.status(text, spinner=SPINNER)
 
 
 def step(title: str) -> None:
@@ -197,14 +204,14 @@ def update_firmware(port: str, build: str, release: firmware.Release | None = No
     """Download, check, and flash Pimoroni's firmware; returns the board's port afterwards."""
     release = release or firmware.latest_release()
     asset = release.asset_for(build)
-    with console.status(f"Downloading {asset['name']}..."):
+    with working(f"Downloading {asset['name']}..."):
         path = firmware.download(asset, Path(platformdirs.user_cache_dir(APP)))
     say(f"Downloaded and checked against GitHub's checksum: {path.name}")
     drives = firmware.boot_drives()
     if not drives:
         with Board(port) as b:
             b.bootloader()
-        with console.status("Restarting the board into its bootloader..."):
+        with working("Restarting the board into its bootloader..."):
             end = time.monotonic() + 20
             while not drives and time.monotonic() < end:
                 time.sleep(0.5)
@@ -213,14 +220,14 @@ def update_firmware(port: str, build: str, release: firmware.Release | None = No
         say(
             "The board did not open its bootloader drive. Hold the [bold]BOOT[/] button, tap [bold]RESET[/], then let go of BOOT."
         )
-        with console.status("Waiting for the RPI-RP2 or RP2350 drive..."):
+        with working("Waiting for the RPI-RP2 or RP2350 drive..."):
             end = time.monotonic() + 120
             while not drives and time.monotonic() < end:
                 time.sleep(0.5)
                 drives = firmware.boot_drives()
         if not drives:
             raise Stop("No bootloader drive appeared.")
-    with console.status(f"Copying the firmware to {drives[0]}..."):
+    with working(f"Copying the firmware to {drives[0]}..."):
         firmware.flash(path, drives[0])
         new_port = boards.wait_for_port(60)
     if not new_port:
@@ -278,8 +285,19 @@ WIFI_PROBLEMS = {
 }
 
 
+def signal_word(rssi: int) -> str:
+    """How strong a network's signal is, in a word: block-element bars are missing from Consolas."""
+    if rssi >= -60:
+        return "strong signal"
+    if rssi >= -70:
+        return "good signal"
+    if rssi >= -80:
+        return "fair signal"
+    return "weak signal"
+
+
 def choose_network(b: Board) -> str:
-    with console.status("Looking for Wi-Fi networks from the board..."):
+    with working("Looking for Wi-Fi networks from the board..."):
         try:
             nets = ast.literal_eval(b.run(SCAN_CODE).strip())
         except (BoardError, ValueError, SyntaxError):
@@ -287,13 +305,26 @@ def choose_network(b: Board) -> str:
     if nets:
         say("Networks the board can see (it only uses 2.4 GHz Wi-Fi):")
         for i, (name, rssi) in enumerate(nets[:15], 1):
-            bars = "▂▄▆█"[: max(1, min(4, (rssi + 95) // 10))]
-            say(f"  {i:>2}  {name}  [grey50]{bars}[/]")
+            say(f"  {i:>2}  {name}  [grey50]{signal_word(rssi)}[/]")
         answer = Prompt.ask("Pick a number, or type a network name", default="1")
         if answer.isdigit() and 1 <= int(answer) <= len(nets[:15]):
             return nets[int(answer) - 1][0]
         return answer
     return Prompt.ask("Wi-Fi network name (2.4 GHz)")
+
+
+def can_hide_typing() -> bool:
+    """False in a Windows terminal that is not a console, like Git Bash's own window (mintty):
+    there, getpass writes its prompt to a hidden console and waits for keys that never come."""
+    return sys.platform != "win32" or sys.stdin.isatty()
+
+
+def check_hidden_typing() -> None:
+    if not can_hide_typing():
+        raise Stop(
+            "This terminal cannot hide a password as you type it (Git Bash's own window cannot). "
+            "Run the command again in PowerShell, Windows Terminal, or the VS Code terminal."
+        )
 
 
 def setup_wifi(b: Board, ask_keep: bool = True) -> None:
@@ -304,11 +335,12 @@ def setup_wifi(b: Board, ask_keep: bool = True) -> None:
         and Confirm.ask(f"The board is set up for Wi-Fi [bold]{ssid_now}[/]. Keep it?", default=True)
     ):
         return
+    check_hidden_typing()
     while True:
         ssid = choose_network(b)
         password = getpass.getpass(f"Password for {ssid} (hidden as you type): ")
         b.fresh()
-        with console.status(f"Testing {ssid} from the board..."):
+        with working(f"Testing {ssid} from the board..."):
             ok, status, ip = ast.literal_eval(b.run(TEST_CODE % (ssid, password)).strip())
         if ok:
             b.write("secrets.py", secrets_file(ssid, password))
@@ -597,7 +629,11 @@ def wifi(port: str | None) -> None:
     port = pick_port(port)
     with Board(port) as b:
         setup_wifi(b, ask_keep=False)
-    run_and_watch(port, 60)
+        has_program = b.info().has_program
+    if has_program:
+        run_and_watch(port, 60)
+    else:
+        say(f"The CheerLights program is not on this board. Run [bold]{APP}[/] to install it on a Plasma board.")
 
 
 def flash_command(port: str | None, force: bool) -> None:

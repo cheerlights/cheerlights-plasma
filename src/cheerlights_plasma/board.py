@@ -217,22 +217,31 @@ def watch(port: str, seconds: float, on_line, restart: bool = False) -> None:
 
     restart=True soft-resets the board first, so main.py starts and its first lines are caught.
     """
-    with serial.Serial(port, 115200, timeout=0.2) as s:
-        if restart:
-            s.write(b"\x03\x03\x02")  # stop anything running, leave the raw REPL
-            time.sleep(0.3)
-            s.reset_input_buffer()
-            s.write(b"\x04")
-        end = time.monotonic() + seconds
-        line = b""
-        while time.monotonic() < end:
-            for byte in s.read(256):
-                if byte == 10:
-                    if on_line(line.decode(errors="replace").rstrip("\r")):
-                        return
-                    line = b""
-                else:
-                    line += bytes((byte,))
+    try:
+        with serial.Serial(port, 115200, timeout=0.2) as s:
+            _watch(s, seconds, on_line, restart)
+    except serial.SerialException as e:
+        raise BoardError(
+            f"lost the board on {port} ({e}). Unplug the board, plug it back in, and run the command again."
+        ) from e
+
+
+def _watch(s: serial.Serial, seconds: float, on_line, restart: bool) -> None:
+    if restart:
+        s.write(b"\x03\x03\x02")  # stop anything running, leave the raw REPL
+        time.sleep(0.3)
+        s.reset_input_buffer()
+        s.write(b"\x04")
+    end = time.monotonic() + seconds
+    line = b""
+    while time.monotonic() < end:
+        for byte in s.read(256):
+            if byte == 10:
+                if on_line(line.decode(errors="replace").rstrip("\r")):
+                    return
+                line = b""
+            else:
+                line += bytes((byte,))
 
 
 def wait_for_port(seconds: float = 30) -> str | None:
