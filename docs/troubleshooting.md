@@ -33,6 +33,15 @@ The board has no Wi-Fi settings, or has not been able to join Wi-Fi for a minute
 The board is joining Wi-Fi or waiting for its first color.
 It usually takes a few seconds; if it keeps going, `cheerlights-plasma logs` shows whether ThingSpeak and MQTT can be reached.
 
+## The lights stop moving while the board is plugged into a computer
+
+Some software on a computer sends bytes to every serial port while it looks for a device of its own.
+One of those bytes can be Ctrl-C, which stops the program and leaves the lights on their last frame.
+The board restarts itself after about two minutes.
+To restart it sooner, unplug it and plug it back in.
+If it keeps happening, power the board from a USB charger.
+See [Restarting after a stray Ctrl-C](how-it-works.md#restarting-after-a-stray-ctrl-c).
+
 ## The colors are wrong
 
 When red shows as green, or blue as red, the string expects its colors in a different order.

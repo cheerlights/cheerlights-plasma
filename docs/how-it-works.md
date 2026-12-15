@@ -45,6 +45,16 @@ A frame is due every 33 ms.
 A slower frame lowers the frame rate rather than the speed: effects move by the time that has passed.
 The Plasma 2350 W was not measured.
 
+## Restarting after a stray Ctrl-C
+
+Ctrl-C (byte 3 over USB serial) stops a MicroPython program, and the lights keep their last frame.
+A timer in `watch.py` starts before the rest of the program loads.
+It checks every 10 seconds whether a new frame has been drawn.
+After 2 minutes with no new frame, it restarts the board with `machine.reset()`.
+It leaves the board alone once code on the board has imported a module or assigned a name, which a stray Ctrl-C never does.
+Someone at the board's REPL who has done neither sees a warning 30 seconds before the restart, and `watch.stop()` keeps the board stopped until its next reset.
+A soft reset, which the setup tool does each time it connects, ends the timer.
+
 ## What setup does to the board
 
 - It reads the board's build name from `sys.implementation._build` (`plasma_stick_2040_w` or `plasma_2350_w`).

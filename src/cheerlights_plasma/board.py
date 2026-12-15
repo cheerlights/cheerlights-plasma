@@ -18,7 +18,8 @@ RASPBERRY_PI_VID = 0x2E8A  # every RP2040 and RP2350 board running MicroPython
 MICROPYTHON_PIDS = (0x0005,)
 
 # The program's files, copied to the board as they are.
-PROGRAM_FILES = ("main.py", "app.py", "effects.py", "feed.py", "mqtt.py", "colors.py", "settings.py")
+PROGRAM_FILES = ("watch.py", "main.py", "app.py", "effects.py", "feed.py", "mqtt.py", "colors.py", "settings.py")
+ADDED_LATER = ("watch.py",)  # a board set up by an earlier version does not have these yet
 
 BOARD_NAMES = {
     "plasma_stick_2040_w": "Plasma Stick 2040 W",
@@ -68,7 +69,7 @@ class Info:
 
     @property
     def has_program(self) -> bool:
-        return all(f in self.files for f in PROGRAM_FILES)
+        return all(f in self.files for f in PROGRAM_FILES if f not in ADDED_LATER)
 
 
 INFO_CODE = """

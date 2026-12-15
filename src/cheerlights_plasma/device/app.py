@@ -6,6 +6,7 @@ import time
 import effects
 import plasma
 import settings
+import watch
 from colors import hex_of, parse_hex
 from feed import Feed, log
 
@@ -94,6 +95,7 @@ class Lights:
             put(i, v, v, v)
 
     def frame(self, t, dt):
+        watch.frames += 1
         if self.color is None:
             self.status_frame(t, self.status())
             return
